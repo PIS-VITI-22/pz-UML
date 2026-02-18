@@ -1,36 +1,65 @@
-# Practical lesson pz-UML
-## Побудова повердінкових UML-діаграм для проєктування інформаційних систем
+# UML Моделювання системи сповіщень
 
-> У цьому занятті студенти отримують практичні навички моделювання інформаційних систем за допомогою UML.
-> Мета — навчитися аналізувати вимоги до системи та візуалізувати її структуру й поведінку за допомогою поведінкових UML-діаграм.
+## 1. Use Case Diagram
 
-## What need to do:
+```mermaid
+graph TD
+    Server["Сервер (Об'єкт)"] --- UC1((Виявлення недоступності))
+    Admin["Адміністратор (Клієнт)"] --- UC4((Відтворення повідомлення))
+    Asterisk["Asterisk (SIP-сервер)"] --- UC3((Встановлення SIP-з'єднання))
 
-* Обрати предметну область або просту інформаційну систему для моделювання
-* Побудувати діаграму варіантів використання (Use Case Diagram)
-* Побудувати діаграму послідовності (Sequence Diagram)
-* Побудувати діаграму діяльності (Activity Diagram)
-* Використати будь-який інструмент UML-моделювання (draw.io, Miro, lucidchart, Mermaidjs тощо)
+    subgraph "Система моніторингу та зв'язку"
+        UC1 --> UC2((Надсилання запиту API))
+        UC2 --> Asterisk
+        UC3 --> UC4
+    end
+```
+###
+```mermaid
+    sequenceDiagram
+    autonumber
+    participant S as Server (Down)
+    participant Z as Zabbix Server
+    participant A as Asterisk (FreePBX)
+    participant P as IP-Phone (Client)
 
-## Acceptance criteria
+    S-X S: Сервіс зупинено
+    Z->>Z: Trigger: High Severity
+    Note over Z,A: Виклик API (AMI Originate)
+    Z->>A: POST /api/v1/make_call (Ext: 101)
 
-- Побудовано всі три UML-діаграми:
-    - Use Case Diagram
-    - Sequence Diagram
-    - Activity Diagram
-- Діаграми логічно пов’язані між собою та відповідають обраній предметній області
-- Коректно використані основні UML-нотації та позначення
-- Здобувач розуміє призначення кожної діаграми та може пояснити її зміст
-- Усі діаграми збережені у вигляді зображень або файлів проєкту або варіант markdown + mermaidjs
-- Опис роботи та діаграми оформлені в markdown
-- Надати посилання на виконанні діаграми в projectPlan
+    A->>P: SIP INVITE (Calling...)
+    P-->>A: 180 Ringing
+    P-->>A: 200 OK (Слухавку піднято)
 
-## Usfull links
+    Note right of A: Встановлення медіа-потоку
+    A->>P: RTP Stream (Audio: "Alert! Server 1 is offline")
 
-[Як будувати UML-діаграми. Розбираємо три найпопулярніші варіанти](https://dou.ua/forums/topic/40575/)
+    P-->>A: SIP BYE (Клієнт поклав слухавку)
+    A-->>Z: Call Result: Success
+```
+###
+```mermaid
+    stateDiagram-v2
+    [*] --> Monitoring: Zabbix активний
+    Monitoring --> IncidentDetected: Сервер не відповідає
 
-[The ultimate guide to UML diagrams](https://miro.com/diagramming/what-is-a-uml-diagram/)
+    IncidentDetected --> SendApiRequest: Формування API запиту
 
-[Master the basics of Lucidchart in 3 minutes](https://www.lucidchart.com/pages/tutorial/uml-use-case-diagram#section_4)
+    state "Процес виклику" as CallProcess {
+        [*] --> InitiatingCall
+        InitiatingCall --> CallRinging
+        CallRinging --> Connected: Клієнт відповів
+        CallRinging --> NoAnswer: Тайм-аут (30 сек)
+    }
 
-[Mermaidjs](https://mermaid.js.org/)
+    Connected --> PlayAudio: Програти запис (RTP)
+    PlayAudio --> [*]
+
+    NoAnswer --> RetryLogic
+    state RetryLogic <<choice>>
+    RetryLogic --> SendApiRequest: Спроба < 3
+    RetryLogic --> LogError: Спроби вичерпано
+
+    LogError --> [*]
+```
