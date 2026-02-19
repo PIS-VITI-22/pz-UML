@@ -1,0 +1,69 @@
+##Діаграма прецедентів 
+
+```mermaid
+flowchart TD
+    subgraph Admin["Адміністратор безпеки"]
+    end
+    subgraph TargetSystem["АС Класу 1 (Цільова система)"]
+    end
+    subgraph Methodology["Методика автоматизації"]
+        UC1["Аналіз вимог безпеки"]
+        UC2["Генерація конфігурацій"]
+        UC3["Валідація (Linting/Unit-tests)"]
+        UC4["Розгортання (Enforcement)"]
+        UC5["Моніторинг відповідності"]
+    end
+    
+    Admin --> UC1
+    Admin --> UC2
+    UC2 -.->|include| UC3
+    UC3 --> UC4
+    UC4 --> TargetSystem
+    UC5 --> Admin
+    TargetSystem --> UC5
+```
+###Діаграма послідовності
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Admin as Адміністратор
+    participant PolicyRepo as GitHub Repo
+    participant AutoTool as CI/CD (Ansible/Terraform)
+    participant Node as Вузол АС класу 1
+
+    Admin->>PolicyRepo: Push policy change
+    PolicyRepo->>AutoTool: Webhook trigger
+    AutoTool->>AutoTool: Security Scan & Validation
+    
+    alt Валідація успішна
+        AutoTool->>Node: Apply Configuration
+        Node-->>AutoTool: Success (200 OK)
+        AutoTool-->>Admin: Deployment Successful
+    else Помилка валідації/доступу
+        AutoTool-->>Admin: Error Alert (Rollback)
+    end
+```
+###Діаграма станів
+
+```mermaid
+stateDiagram-v2
+    direction LR
+    [*] --> Draft
+    Draft --> Testing: Commit to Dev
+    Testing --> Deployment: Approved
+    
+    state Deployment {
+        Applying --> Applied
+    }
+    
+    Deployment --> Operational
+    
+    state Operational {
+        Monitoring --> DriftDetected: Порушення цілісності
+        DriftDetected --> Remediating: Авто-виправлення
+        Remediating --> Monitoring: Відновлено
+    }
+    
+    Operational --> Retired: Архівування
+```
