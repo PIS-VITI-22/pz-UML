@@ -1,0 +1,31 @@
+sequenceDiagram
+actor Client as Клієнт банку
+participant App as Банківський додаток
+participant Security as Система безпеки
+participant Bank as Банківська система
+
+Client ->> App: Вводить логін і пароль
+App ->> Security: Перевірити дані авторизації
+Security -->> App: Авторизацію підтверджено
+App -->> Client: Вхід виконано
+
+Client ->> App: Обирає "Переказ коштів"
+Client ->> App: Вводить суму та номер рахунку отримувача
+
+App ->> Bank: Перевірити рахунок отримувача
+Bank -->> App: Рахунок існує
+
+App ->> Bank: Перевірити баланс клієнта
+Bank -->> App: Коштів достатньо
+
+App ->> Security: Надіслати код підтвердження
+Security -->> Client: Код підтвердження
+
+Client ->> App: Вводить код підтвердження
+App ->> Security: Перевірити код
+Security -->> App: Код правильний
+
+App ->> Bank: Виконати транзакцію
+Bank -->> App: Транзакцію виконано
+
+App -->> Client: Повідомлення про успішний переказ
