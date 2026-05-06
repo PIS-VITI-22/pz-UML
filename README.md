@@ -109,3 +109,9 @@ stateDiagram-v2
 
 ---
 **Посилання на Project Plan / Task Tracker:** [Додайте сюди ваше посилання на Jira/Trello/тощо]
+git add .
+git commit -m "feat: додано поведінкові моделі UAV Recon System та скрипт валідації"
+git push origin main
+---
+
+---    
