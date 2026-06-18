@@ -1,0 +1,11 @@
+sequenceDiagram
+participant User
+participant System
+participant Payment
+
+User->>System: Вибір товару
+System->>User: Показ меню
+User->>System: Замовлення
+System->>Payment: Оплата
+Payment->>System: OK
+System->>User: Підтвердження
