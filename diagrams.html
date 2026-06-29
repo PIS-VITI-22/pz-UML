@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <title>pz-UML — Онлайн-бібліотека</title>
+  <script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script>
+  <style>
+    body { font-family: Segoe UI, Arial, sans-serif; background: #f5f5f5; margin: 0; padding: 24px; color: #222; }
+    h1 { text-align: center; color: #2c3e50; margin-bottom: 4px; }
+    .subtitle { text-align: center; color: #666; margin-bottom: 36px; font-size: 15px; }
+    .card { background: #fff; border-radius: 12px; box-shadow: 0 2px 12px #0001; padding: 28px 32px; margin-bottom: 32px; }
+    h2 { color: #2980b9; border-bottom: 2px solid #eee; padding-bottom: 8px; }
+    .desc { color: #555; margin-bottom: 16px; font-size: 14px; }
+    .mermaid { overflow-x: auto; }
+  </style>
+</head>
+<body>
+  <h1>Практична робота pz-UML</h1>
+  <div class="subtitle">Система «Онлайн-бібліотека» — поведінкові UML-діаграми</div>
+
+  <!-- 1. Use Case Diagram -->
+  <div class="card">
+    <h2>1. Діаграма варіантів використання (Use Case Diagram)</h2>
+    <p class="desc">Показує акторів системи та їхні варіанти використання з відносинами <code>include</code> і <code>extend</code>.</p>
+    <div class="mermaid">
+graph LR
+    Reader["👤 Читач"]
+    Lib["👤 Бібліотекар"]
+    Sys["⚙️ Система"]
+
+    subgraph Boundary["Система «Онлайн-бібліотека»"]
+        UC1(["Реєстрація"])
+        UC2(["Авторизація"])
+        UC3(["Пошук книги"])
+        UC4(["Перегляд деталей книги"])
+        UC5(["Бронювання книги"])
+        UC6(["Повернення книги"])
+        UC7(["Перегляд особистого кабінету"])
+        UC8(["Управління каталогом"])
+        UC9(["Управління читачами"])
+        UC10(["Надсилання нагадувань"])
+        UC11(["Формування звітів"])
+    end
+
+    Reader --- UC1
+    Reader --- UC2
+    Reader --- UC3
+    Reader --- UC4
+    Reader --- UC5
+    Reader --- UC6
+    Reader --- UC7
+
+    Lib --- UC2
+    Lib --- UC3
+    Lib --- UC8
+    Lib --- UC9
+    Lib --- UC11
+
+    Sys --- UC10
+
+    UC5 -. "include" .-> UC2
+    UC6 -. "include" .-> UC2
+    UC4 -. "extend" .-> UC3
+    UC10 -. "extend" .-> UC6
+    </div>
+  </div>
+
+  <!-- 2. Sequence Diagram -->
+  <div class="card">
+    <h2>2. Діаграма послідовності (Sequence Diagram)</h2>
+    <p class="desc">Сценарій «Бронювання книги читачем»: хронологічна послідовність повідомлень між учасниками.</p>
+    <div class="mermaid">
+sequenceDiagram
+    actor Читач
+    participant Веб as Веб-інтерфейс
+    participant Сервер as Сервер застосунку
+    participant БД as База даних
+    participant Пошта as Поштовий сервіс
+
+    Читач->>Веб: Вводить логін та пароль
+    Веб->>Сервер: POST /login {email, password}
+    Сервер->>БД: SELECT user WHERE email=?
+    БД-->>Сервер: Дані користувача (хеш пароля)
+    Сервер->>Сервер: Перевірка хешу пароля
+    alt Авторизація успішна
+        Сервер-->>Веб: 200 OK + JWT-токен
+        Веб-->>Читач: Відображення головної сторінки
+    else Невірні дані
+        Сервер-->>Веб: 401 Unauthorized
+        Веб-->>Читач: Повідомлення про помилку
+    end
+
+    Читач->>Веб: Вводить назву книги в пошук
+    Веб->>Сервер: GET /books?q=назва
+    Сервер->>БД: SELECT books WHERE title LIKE ?
+    БД-->>Сервер: Список книг
+    Сервер-->>Веб: JSON масив книг
+    Веб-->>Читач: Відображення результатів пошуку
+
+    Читач->>Веб: Натискає «Забронювати»
+    Веб->>Сервер: POST /reservations {book_id, user_id}
+    Сервер->>БД: SELECT status FROM books WHERE id=?
+    БД-->>Сервер: status = "available"
+    Сервер->>БД: UPDATE books SET status="reserved"
+    Сервер->>БД: INSERT INTO reservations (...)
+    БД-->>Сервер: Підтвердження запису
+    Сервер->>Пошта: Надіслати підтвердження на email
+    Пошта-->>Читач: Email «Книгу заброньовано»
+    Сервер-->>Веб: 201 Created
+    Веб-->>Читач: Повідомлення «Бронювання успішне»
+    </div>
+  </div>
+
+  <!-- 3. Activity Diagram -->
+  <div class="card">
+    <h2>3. Діаграма активності (Activity Diagram)</h2>
+    <p class="desc">Повний цикл від пошуку до повернення книги: розгалуження, паралельні дії, цикли.</p>
+    <div class="mermaid">
+flowchart TD
+    Start([🟢 Початок]) --> Login[Читач відкриває застосунок]
+    Login --> AuthCheck{Авторизований?}
+
+    AuthCheck -- Ні --> EnterCreds[Ввести логін і пароль]
+    EnterCreds --> ValidCreds{Дані коректні?}
+    ValidCreds -- Ні --> AuthError[Показати помилку]
+    AuthError --> EnterCreds
+    ValidCreds -- Так --> Dashboard[Головна сторінка]
+    AuthCheck -- Так --> Dashboard
+
+    Dashboard --> Search[Ввести запит пошуку]
+    Search --> SearchDB[Система шукає в каталозі]
+    SearchDB --> Found{Книга знайдена?}
+    Found -- Ні --> NoResult[Показати «Не знайдено»]
+    NoResult --> Search
+    Found -- Так --> ViewBook[Переглянути деталі книги]
+    ViewBook --> Available{Книга доступна?}
+
+    Available -- Ні --> Queue[Стати в чергу очікування]
+    Queue --> WaitNotif[Очікувати сповіщення]
+    WaitNotif --> Available
+
+    Available -- Так --> Reserve[Натиснути «Забронювати»]
+    Reserve --> ConfirmReserve[Система фіксує бронювання]
+
+    ConfirmReserve --> Fork1[ ]:::fork
+    Fork1 --> SendEmail[Надіслати email-підтвердження]
+    Fork1 --> UpdateStatus[Змінити статус на «Заброньовано»]
+    SendEmail --> Join1[ ]:::fork
+    UpdateStatus --> Join1
+
+    Join1 --> PickUp[Читач отримує книгу у бібліотеці]
+    PickUp --> ReadBook[Читач користується книгою]
+    ReadBook --> DueDate{Настав термін повернення?}
+
+    DueDate -- Ні --> RemindCheck{Залишилось 2 дні?}
+    RemindCheck -- Ні --> ReadBook
+    RemindCheck -- Так --> AutoRemind[Система надсилає нагадування]
+    AutoRemind --> ReadBook
+
+    DueDate -- Так --> ReturnBook[Читач повертає книгу]
+    ReturnBook --> LibrarianCheck[Бібліотекар перевіряє стан]
+    LibrarianCheck --> Damaged{Книга пошкоджена?}
+    Damaged -- Так --> Penalty[Нарахувати штраф]
+    Penalty --> CloseReserv[Закрити бронювання]
+    Damaged -- Ні --> CloseReserv
+
+    CloseReserv --> UpdateFree[Змінити статус на «Доступна»]
+    UpdateFree --> NotifyQueue[Сповістити наступного в черзі]
+    NotifyQueue --> End([🔴 Кінець])
+
+    classDef fork fill:#333,stroke:#333,color:#333,width:2px,height:2px
+    </div>
+  </div>
+
+  <script>mermaid.initialize({ startOnLoad: true, theme: 'default' });</script>
+</body>
+</html>
